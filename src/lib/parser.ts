@@ -25,9 +25,9 @@ const BANKS: [RegExp, string][] = [
 ];
 
 const NOTE_LABELS = ['noi dung chuyen khoan', 'noi dung chuyen tien', 'noi dung giao dich', 'noi dung', 'loi nhan', 'dien giai', 'mo ta', 'message'];
-const PARTY_LABELS = ['ten nguoi thu huong', 'nguoi thu huong', 'ten nguoi nhan', 'nguoi nhan', 'ten tai khoan nhan', 'tai khoan nhan', 'chuyen den', 'chuyen toi', 'den', 'toi', 'nguoi chuyen', 'tu'];
+const PARTY_LABELS = ['toi', 'den', 'chuyen den', 'chuyen toi', 'thong tin nguoi nhan', 'ten nguoi thu huong', 'nguoi thu huong', 'ten nguoi nhan', 'nguoi nhan', 'ten tai khoan nhan', 'nguoi chuyen', 'tu'];
 const AMOUNT_LABELS = ['so tien giao dich', 'so tien chuyen', 'so tien', 'tong tien', 'amount'];
-const BAD_AMOUNT = ['phi', 'so du', 'so tai khoan', 'stk', 'ma giao dich', 'ma gd', 'so tham chieu', 'ma tham chieu', 'so the', 'hotline', 'tai khoan nguon', 'tk nguon', 'so dien thoai', 'sdt'];
+const BAD_AMOUNT = ['phi', 'so du', 'so tai khoan', 'stk', 'ma giao dich', 'ma gd', 'so tham chieu', 'ma tham chieu', 'so the', 'hotline', 'tai khoan nguon', 'tk nguon', 'so dien thoai', 'sdt', 'ma tra soat', 'tra soat', 'lai suat'];
 
 /** Fix common OCR confusions inside numbers: O→0, l/I→1, S→5 when surrounded by digits. */
 function fixDigits(s: string) {
@@ -37,7 +37,7 @@ function fixDigits(s: string) {
     .replace(/(?<=\d)[lI](?=\d)/g, '1');
 }
 
-const MONEY_RE = /([+\-–])?\s?(\d{1,3}(?:[.,\s]\d{3})+|\d{4,12})(?:[.,]\d{1,2})?\s?(vnd|vnđ|đ|₫|d\b)?/gi;
+const MONEY_RE = /(vnd|vnđ)?\s?([+\-–])?\s?(?<!\d)(\d{1,3}(?:(?:[.,]| (?=\d{3}(?!\d)))\d{3})+|\d{4,12})(?!\d)(?:[.,]\d{1,2})?\s?(vnd|vnđ|đ|₫|d\b)?/gi;
 
 function toNumber(raw: string) {
   return Number(raw.replace(/[.,\s]/g, ''));
@@ -86,13 +86,13 @@ export function parseReceipt(text: string): ParsedReceipt {
     const prev = i > 0 ? plain(lines[i - 1]) : '';
     if (/\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}/.test(line) && !/vnd|đ|₫/i.test(line)) return; // date line
     for (const m of line.matchAll(MONEY_RE)) {
-      const raw = m[2];
+      const raw = m[3];
       const v = toNumber(raw);
       if (!v || v < 1000 || v > 50_000_000_000) continue;
       const hasSep = /[.,\s]/.test(raw);
       let score = 0;
-      if (m[3]) score += 4;
-      if (m[1]) score += 2;
+      if (m[1] || m[4]) score += 4;
+      if (m[2]) score += 2;
       if (hasSep) score += 2; else score -= 3; // bare digits are often account numbers
       if (!hasSep && raw.length >= 9) score -= 6;
       if (AMOUNT_LABELS.some(l => p.includes(l))) score += 6;
@@ -101,7 +101,7 @@ export function parseReceipt(text: string): ParsedReceipt {
       if (BAD_AMOUNT.some(l => prev.includes(l)) && !AMOUNT_LABELS.some(l => p.includes(l))) score -= 6;
       // a line that is only the amount (big headline number) is a strong signal
       if (line.replace(MONEY_RE, '').replace(/[\s+\-–]/g, '').length <= 1) score += 3;
-      cands.push({ v, score, idx: i, sign: m[1] });
+      cands.push({ v, score, idx: i, sign: m[2] });
     }
   });
   cands.sort((a, b) => b.score - a.score || a.idx - b.idx);
@@ -115,13 +115,16 @@ export function parseReceipt(text: string): ParsedReceipt {
     res.type = 'income';
 
   // Date & time
-  const dm = all.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);
-  const tm = all.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  const dm = all.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/) ?? all.match(/(\d{1,2})\s*(?:thg|thang|th)\s*(\d{1,2}),?\s*(\d{4})/);
+  // times, ignoring the phone's status-bar clock on the first line
+  const tm = lines.slice(1).join('\n').match(/(?<!\d)([01]?\d|2[0-3]):([0-5]\d)(?::\d{2})?(?!\d)/)?.slice(1, 3);
   if (dm) {
     const [d, mo, y] = [Number(dm[1]), Number(dm[2]), Number(dm[3])];
     if (d >= 1 && d <= 31 && mo >= 1 && mo <= 12 && y > 2000) {
-      const h = tm ? Math.min(23, Number(tm[1])) : 12;
-      const mi = tm ? Math.min(59, Number(tm[2])) : 0;
+      const now = new Date();
+      const isToday = now.getFullYear() === y && now.getMonth() === mo - 1 && now.getDate() === d;
+      const h = tm ? Number(tm[0]) : isToday ? now.getHours() : 12;
+      const mi = tm ? Number(tm[1]) : isToday ? now.getMinutes() : 0;
       const dt = new Date(y, mo - 1, d, h, mi);
       if (dt.getTime() <= Date.now() + 86400000) { res.date = dt.getTime(); fields.push('date'); }
     }
@@ -133,7 +136,8 @@ export function parseReceipt(text: string): ParsedReceipt {
 
   // Counterparty
   const party = findLabeled(lines, PARTY_LABELS, true);
-  if (party && !/^\d[\d\s]*$/.test(party) && party.length <= 60) { res.counterparty = party; fields.push('counterparty'); }
+  const partyClean = party?.replace(/^[^A-Za-zÀ-ỹ]+/, '').trim();
+  if (partyClean && partyClean.length >= 2 && !/^\d[\d\s]*$/.test(partyClean) && partyClean.length <= 60 && !/^ngan hang/.test(plain(partyClean))) { res.counterparty = partyClean; fields.push('counterparty'); }
 
   if (!res.note && res.counterparty)
     res.note = res.type === 'income' ? `Nhận từ ${res.counterparty}` : `CK cho ${res.counterparty}`;

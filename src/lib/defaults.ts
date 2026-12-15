@@ -20,7 +20,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
   E('Hoá đơn & Tiện ích', '💡', '#06b6d4', 'dien,evn,nuoc,internet,wifi,fpt,viettel,vnpt,cuoc,dien thoai,nap tien,truyen hinh', 4),
   E('Nhà cửa', '🏠', '#8b5cf6', 'tien nha,thue nha,phong tro,chung cu,phi quan ly,sua nha,noi that', 5),
   E('Mua sắm', '🛍️', '#ec4899', 'shopee,lazada,tiki,tiktok shop,quan ao,giay,my pham,uniqlo,mua', 6),
-  E('Con cái & Giáo dục', '🎓', '#14b8a6', 'hoc phi,truong,sach,hoc them,mam non,khoa hoc,do choi,sua bot,bim', 7),
+  E('Con cái & Giáo dục', '🎓', '#14b8a6', 'hoc phi,truong,tieu hoc,thcs,thpt,lop,sach,hoc them,mam non,khoa hoc,do choi,sua bot,bim,ban dai dien', 7),
   E('Sức khoẻ', '💊', '#ef4444', 'thuoc,benh vien,phong kham,kham,nha thuoc,long chau,pharmacity,bao hiem y te,gym', 8),
   E('Giải trí & Du lịch', '🎬', '#a855f7', 'phim,cgv,netflix,spotify,youtube,du lich,khach san,ve may bay,vietjet,vietnam airlines,game', 9),
   E('Hiếu hỉ & Quà tặng', '🎁', '#f43f5e', 'cuoi,dam cuoi,mung,qua,sinh nhat,ma chay,phung,li xi,bieu', 10),

@@ -1,7 +1,9 @@
 import type { Category, Transaction } from './db';
 import { plain } from './format';
 
-const tokens = (s: string) => plain(s).split(/[^a-z0-9]+/).filter(t => t.length >= 2);
+// generic words in bank transfer notes that say nothing about the category
+const STOP = new Set(['chuyen', 'tien', 'ck', 'tt', 'thanh', 'toan', 'nop', 'gui', 'cho', 'tu', 'den', 'toi', 'va', 'cua', 'qua', 'ft', 'mb', 'ib']);
+const tokens = (s: string) => plain(s).split(/[^a-z0-9]+/).filter(t => t.length >= 2 && !STOP.has(t) && !/^\d+$/.test(t));
 
 /**
  * Suggest a category for a note:
@@ -38,7 +40,7 @@ export function suggestCategory(
       if (re.test(q)) return c.id;
     }
   }
-  return best;
+  return undefined;
 }
 
 /** Recent distinct notes, for quick-pick chips. */

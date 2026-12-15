@@ -69,7 +69,9 @@ export default function AddTransaction({ d, edit, scan, onClose }: Props) {
       setType(r.type);
       if (r.amount) setExpr(String(r.amount));
       if (r.date) setDate(toLocalInput(r.date));
-      if (r.note) { setNote(r.note); setCatTouched(false); }
+      if (r.note) setNote(r.note);
+      const guess = suggestCategory(`${r.note ?? ''} ${r.counterparty ?? ''}`, r.type, d.cats, d.txs);
+      if (guess != null) { setCategoryId(guess); setCatTouched(true); } else setCatTouched(false);
       if (r.bank) {
         const w = d.wallets.find(w => !w.archived && plain(w.name).includes(plain(r.bank!)));
         if (w) setWalletId(w.id);

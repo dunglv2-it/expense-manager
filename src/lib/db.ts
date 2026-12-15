@@ -57,6 +57,16 @@ class AppDB extends Dexie {
       transactions: '++id, date, type, categoryId, walletId, toWalletId',
       kv: 'key',
     });
+    this.version(2).stores({}).upgrade(async tx => {
+      const byName = new Map(DEFAULT_CATEGORIES.map(c => [c.name + c.type, c.keywords ?? '']));
+      await tx.table('categories').toCollection().modify((c: Category) => {
+        const extra = byName.get(c.name + c.type);
+        if (!extra) return;
+        const have = new Set((c.keywords ?? '').split(',').map(k => k.trim()).filter(Boolean));
+        extra.split(',').map(k => k.trim()).filter(Boolean).forEach(k => have.add(k));
+        c.keywords = [...have].join(',');
+      });
+    });
     this.on('populate', async () => {
       await this.wallets.bulkAdd(DEFAULT_WALLETS);
       await this.categories.bulkAdd(DEFAULT_CATEGORIES);

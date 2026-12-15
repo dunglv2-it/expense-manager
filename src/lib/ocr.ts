@@ -50,5 +50,32 @@ export async function recognize(file: File, onProgress?: (p: number, status: str
   const worker = await getWorker(onProgress);
   const canvas = await preprocess(file);
   const { data } = await worker.recognize(canvas);
-  return data.text;
+  return rebuildText(data.lines as unknown as OcrLine[]) || data.text;
 }
+
+interface OcrWord { text: string; bbox: { x0: number; x1: number; y0: number; y1: number }; }
+interface OcrLine { words: OcrWord[]; }
+
+/**
+ * Rebuild lines from word boxes. Words that are far apart, or digits of very
+ * different heights (an icon read as "9" next to "100 000"), get a wide gap so
+ * they are not glued into one amount.
+ */
+function rebuildText(lines: OcrLine[]) {
+  const isNum = (t: string) => /^[+\-]?\d[\d.,]*$/.test(t);
+  return (lines ?? []).map(l => {
+    let out = '';
+    l.words.forEach((w, i) => {
+      if (i === 0) { out = w.text; return; }
+      const p = l.words[i - 1];
+      const hp = p.bbox.y1 - p.bbox.y0, hw = w.bbox.y1 - w.bbox.y0;
+      const h = Math.min(hp, hw) || 1;
+      const gap = w.bbox.x0 - p.bbox.x1;
+      const ratio = Math.max(hp, hw) / h;
+      const split = gap > 1.6 * h || (isNum(p.text) && isNum(w.text) && (ratio > 1.3 || gap > 0.7 * h));
+      out += (split ? '   ' : ' ') + w.text;
+    });
+    return out;
+  }).join('\n');
+}
+

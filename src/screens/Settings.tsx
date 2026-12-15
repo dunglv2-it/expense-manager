@@ -9,15 +9,17 @@ import { PinPad } from '../components/PinLock';
 const COLORS = ['#ef4444', '#f97316', '#eab308', '#84cc16', '#22c55e', '#10b981', '#14b8a6', '#06b6d4', '#0ea5e9', '#3b82f6', '#6366f1', '#8b5cf6', '#a855f7', '#ec4899', '#f43f5e', '#64748b'];
 const EMOJIS = ['🍜', '☕', '🍺', '🛒', '🚗', '⛽', '🏍️', '✈️', '🏠', '💡', '💧', '📱', '🌐', '🛍️', '👕', '💄', '🎓', '📚', '🧸', '💊', '🏥', '🏋️', '🎬', '🎮', '🎵', '🎁', '💐', '👨‍👩‍👧', '🐶', '🛡️', '💳', '📦', '💼', '🏆', '📈', '💹', '🎀', '💰', '🏦', '💵', '📲', '🔧', '💇', '🧾', '🍼', '🚌', '🅿️', '❤️'];
 
-function WalletEditor({ w, onClose }: { w: Wallet | null; onClose: () => void }) {
+function WalletEditor({ w, current, onClose }: { w: Wallet | null; current: number; onClose: () => void }) {
   const toast = useToast();
   const [name, setName] = useState(w?.name ?? '');
   const [kind, setKind] = useState<Wallet['kind']>(w?.kind ?? 'bank');
   const [color, setColor] = useState(w?.color ?? '#10b981');
-  const [init, setInit] = useState(String(w?.initialBalance ?? 0));
+  // the user edits the CURRENT balance; we store the matching opening balance
+  const [bal, setBal] = useState(String(w ? current : 0));
+  const toNum = (x: string) => (x.trim().startsWith('-') ? -1 : 1) * (Number(x.replace(/\D/g, '')) || 0);
   const save = async () => {
     if (!name.trim()) return toast('Nhập tên ví');
-    const data = { name: name.trim(), kind, color, icon: kind === 'cash' ? '💵' : kind === 'ewallet' ? '📲' : '🏦', initialBalance: Number(init.replace(/[^\d-]/g, '')) || 0 };
+    const data = { name: name.trim(), kind, color, icon: kind === 'cash' ? '💵' : kind === 'ewallet' ? '📲' : '🏦', initialBalance: (w?.initialBalance ?? 0) + (toNum(bal) - (w ? current : 0)) };
     if (w?.id) await db.wallets.update(w.id, data);
     else await db.wallets.add({ ...data, order: Date.now() });
     toast('Đã lưu ví'); onClose();
@@ -33,8 +35,9 @@ function WalletEditor({ w, onClose }: { w: Wallet | null; onClose: () => void })
       <div className="seg" style={{ margin: '12px 0' }}>
         {(['cash', 'bank', 'ewallet'] as const).map(k => <button key={k} className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>{k === 'cash' ? '💵 Tiền mặt' : k === 'bank' ? '🏦 Ngân hàng' : '📲 Ví điện tử'}</button>)}
       </div>
-      <div className="small muted" style={{ margin: '4px 2px 6px' }}>Số dư ban đầu (₫)</div>
-      <input className="input num" inputMode="numeric" value={fmtNum(Number(init.replace(/[^\d-]/g, '')) || 0)} onChange={e => setInit(e.target.value)} />
+      <div className="small muted" style={{ margin: '4px 2px 6px' }}>Số dư hiện tại (₫)</div>
+      <input className="input num" inputMode="numeric" value={(toNum(bal) < 0 ? '-' : '') + fmtNum(Math.abs(toNum(bal)))} onChange={e => setBal(e.target.value)} />
+      <div className="tiny dim" style={{ margin: '6px 2px 0' }}>Nhập đúng số dư trong app ngân hàng. Các giao dịch đã nhập vẫn giữ nguyên.</div>
       <div className="small muted" style={{ margin: '14px 2px 6px' }}>Màu</div>
       <div className="swatches">{COLORS.map(c => <button key={c} className={`swatch ${color === c ? 'on' : ''}`} style={{ background: c }} onClick={() => setColor(c)} />)}</div>
       <button className="btn primary block" style={{ marginTop: 18 }} onClick={save}>Lưu</button>
@@ -217,7 +220,7 @@ export default function Settings({ d, onLock }: { d: Data; onLock: () => void })
       </div>
       <div className="tiny dim" style={{ textAlign: 'center', marginTop: 18 }}>Sổ Thu Chi v1.0 · Zalo: sẽ có ở phiên bản 2</div>
 
-      {wEdit !== undefined && <WalletEditor w={wEdit} onClose={() => setWEdit(undefined)} />}
+      {wEdit !== undefined && <WalletEditor w={wEdit} current={wEdit ? bal.get(wEdit.id!) ?? 0 : 0} onClose={() => setWEdit(undefined)} />}
       {cEdit && <CategoryEditor c={cEdit.c} type={cEdit.type} onClose={() => setCEdit(null)} />}
       {pinSetup && <PinSetup onClose={() => setPinSetup(false)} />}
     </div>
