@@ -170,7 +170,18 @@ input, select, textarea { font: inherit; color: var(--text); }
 .key { height: 50px; border-radius: 14px; background: var(--surface-2); font-size: 21px; font-weight: 560; display: grid; place-items: center; }
 .key:active { background: var(--surface-3); }
 .key.op { color: var(--muted); font-size: 17px; }
-.key.ok { background: linear-gradient(160deg, #34d399, #059669); color: #04140e; font-size: 16px; font-weight: 700; grid-row: span 2; height: auto; }
+.key.ok { background: linear-gradient(160deg, #34d399, #059669); color: #04140e; font-size: 16px; font-weight: 700; }
+.amount-box { display: block; width: 100%; text-align: left; margin: 12px 0; padding: 10px 14px 12px; border-radius: 16px; background: var(--surface-2); border: 1.5px solid var(--border); }
+.amount-box.active { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.amount-box .v { font-size: 34px; font-weight: 760; letter-spacing: -.02em; text-align: right; margin-top: 2px; }
+.amount-box .v.placeholder { color: var(--dim); font-size: 22px; font-weight: 560; padding: 8px 0 6px; }
+.amount-box .cur { font-size: 20px; color: var(--muted); }
+.caret { display: inline-block; width: 2px; height: .9em; background: var(--accent); margin-left: 3px; vertical-align: -0.1em; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.keypad-backdrop { position: fixed; inset: 0; z-index: 44; background: transparent; }
+.keypad-panel { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; padding: 10px 12px calc(var(--safe-bottom) + 10px); background: rgba(18, 24, 33, .97); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-top: 1px solid var(--border); box-shadow: 0 -12px 30px rgba(0,0,0,.4); animation: up .18s ease; }
+.keypad-panel .keypad { margin-top: 0; }
+@media (min-width: 640px) { .keypad-panel { left: 50%; width: 520px; transform: translateX(-50%); animation: none; } }
 
 .scan-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; border-radius: 14px; border: 1px dashed rgba(16,185,129,.5); background: var(--accent-soft); color: var(--accent-2); font-weight: 600; }
 .banner { border-radius: 14px; padding: 10px 12px; font-size: 13px; background: var(--surface-2); border: 1px solid var(--border); }

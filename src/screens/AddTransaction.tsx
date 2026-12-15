@@ -26,7 +26,7 @@ export default function AddTransaction({ d, edit, scan, onClose }: Props) {
   const [date, setDate] = useState(toLocalInput(edit?.date ?? Date.now()));
   const [note, setNote] = useState(edit?.note ?? '');
   const [source, setSource] = useState<'manual' | 'ocr'>(edit?.source ?? 'manual');
-  const [showKeypad, setShowKeypad] = useState(!edit);
+  const [showKeypad, setShowKeypad] = useState(false); // shown only when the amount box is tapped
   const [ocr, setOcr] = useState<{ busy: boolean; progress: number; status: string; result?: ParsedReceipt; error?: string }>({ busy: false, progress: 0, status: '' });
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -76,7 +76,6 @@ export default function AddTransaction({ d, edit, scan, onClose }: Props) {
         const w = d.wallets.find(w => !w.archived && plain(w.name).includes(plain(r.bank!)));
         if (w) setWalletId(w.id);
       }
-      setShowKeypad(!r.amount);
     } catch (e) {
       console.error(e);
       setOcr({ busy: false, progress: 0, status: '', error: 'Không đọc được ảnh. Anh thử ảnh rõ hơn hoặc nhập tay.' });
@@ -155,9 +154,15 @@ export default function AddTransaction({ d, edit, scan, onClose }: Props) {
         </>
       )}
 
-      <button className="amount-display" style={{ width: '100%' }} onClick={() => setShowKeypad(true)}>
-        <div className="hint">{expr.match(/[+-]/) ? expr.replace(/\d+/g, m => fmtNum(Number(m))) : 'Số tiền'}</div>
-        <div className={`v num ${type}`}>{fmtNum(amount)} <span style={{ fontSize: 22 }}>₫</span></div>
+      <button className={`amount-box ${showKeypad ? 'active' : ''}`} onClick={() => setShowKeypad(true)}>
+        <div className="row between">
+          <span className="small muted">Số tiền</span>
+          {expr.match(/[+-]/) && <span className="tiny dim num">{expr.replace(/\d+/g, m => fmtNum(Number(m)))}</span>}
+        </div>
+        <div className={`v num ${amount ? type : 'placeholder'}`}>
+          {amount ? fmtNum(amount) : 'Chạm để nhập'}{showKeypad && <span className="caret" />}
+          <span className="cur"> ₫</span>
+        </div>
       </button>
 
       {type !== 'transfer' ? (
@@ -219,23 +224,28 @@ export default function AddTransaction({ d, edit, scan, onClose }: Props) {
         </div>
       </div>
 
-      {showKeypad ? (
-        <div className="keypad">
-          {['7', '8', '9', 'del', '4', '5', '6', '-', '1', '2', '3', '+'].map(k => (
-            <button key={k} className={`key ${/\d/.test(k) ? '' : 'op'}`} onClick={() => press(k)}>{k === 'del' ? '⌫' : k}</button>
-          ))}
-          <button className="key op" onClick={() => press('C')}>C</button>
-          <button className="key" onClick={() => press('0')}>0</button>
-          <button className="key" onClick={() => press('000')}>000</button>
-          <button className="key ok" style={{ gridRow: 'auto', height: 50 }} onClick={save}>Lưu</button>
-        </div>
-      ) : (
-        <button className="btn primary block" style={{ marginTop: 14 }} onClick={save}>{edit ? 'Cập nhật' : 'Lưu giao dịch'}</button>
-      )}
+      <button className="btn primary block" style={{ marginTop: 14 }} onClick={save}>{edit ? 'Cập nhật' : 'Lưu giao dịch'}</button>
       {edit && (
         <button className="btn danger block" style={{ marginTop: 10 }} onClick={remove}>
           <span style={{ width: 18, height: 18, display: 'inline-flex' }}>{Icons.trash}</span> Xoá giao dịch này
         </button>
+      )}
+      {showKeypad && (
+        <>
+          {/* tap anywhere outside the keypad to close it */}
+          <div className="keypad-backdrop" onClick={() => setShowKeypad(false)} />
+          <div className="keypad-panel">
+            <div className="keypad">
+              {['7', '8', '9', 'del', '4', '5', '6', '-', '1', '2', '3', '+'].map(k => (
+                <button key={k} className={`key ${/\d/.test(k) ? '' : 'op'}`} onClick={() => press(k)}>{k === 'del' ? '⌫' : k}</button>
+              ))}
+              <button className="key op" onClick={() => press('C')}>C</button>
+              <button className="key" onClick={() => press('0')}>0</button>
+              <button className="key" onClick={() => press('000')}>000</button>
+              <button className="key ok" onClick={() => setShowKeypad(false)}>Xong</button>
+            </div>
+          </div>
+        </>
       )}
     </Sheet>
   );
