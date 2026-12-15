@@ -1,0 +1,30 @@
+{
+  "name": "expense-manager",
+  "version": "1.0.0",
+  "description": "Sổ thu chi cá nhân - PWA, dữ liệu lưu trên máy",
+  "scripts": {
+    "copy-ocr": "node scripts/copy-ocr.mjs",
+    "dev": "npm run copy-ocr && vite",
+    "build": "npm run copy-ocr && tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@tesseract.js-data/vie": "^1.0.0",
+    "dexie": "^4.4.7",
+    "dexie-react-hooks": "^4.4.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "recharts": "^3.11.3",
+    "tesseract.js": "^5.1.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.33",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^4.7.0",
+    "typescript": "^5.9.3",
+    "vite": "^5.4.21",
+    "vite-plugin-pwa": "^0.20.5"
+  },
+  "private": true,
+  "type": "module"
+}
