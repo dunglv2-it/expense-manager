@@ -107,16 +107,17 @@ export default function AddTransaction({ d, edit, scan, onClose }: Props) {
 
   async function remove() {
     if (!edit?.id) return;
-    if (!confirm('Xoá giao dịch này?')) return;
+    const label = edit.type === 'expense' ? 'khoản chi' : edit.type === 'income' ? 'khoản thu' : 'giao dịch chuyển ví';
+    if (!confirm(`Xoá ${label} ${fmtNum(edit.amount)} ₫?\nSố dư ví sẽ được tính lại.`)) return;
     await db.transactions.delete(edit.id);
-    toast('Đã xoá');
+    toast('Đã xoá · số dư đã cập nhật');
     onClose();
   }
 
   const r = ocr.result;
   return (
     <Sheet title={edit ? 'Sửa giao dịch' : 'Thêm giao dịch'} onClose={onClose} full
-      right={edit ? <button className="expense" onClick={remove} aria-label="Xoá">{Icons.trash}</button> : null}>
+      right={edit ? <button className="icon-btn expense" onClick={remove} aria-label="Xoá giao dịch">{Icons.trash}</button> : null}>
       <div className="seg type" style={{ marginBottom: 12 }}>
         {(['expense', 'income', 'transfer'] as TxType[]).map(t => (
           <button key={t} className={`${type === t ? 'on' : ''} ${t}`} onClick={() => setType(t)}>
@@ -230,6 +231,11 @@ export default function AddTransaction({ d, edit, scan, onClose }: Props) {
         </div>
       ) : (
         <button className="btn primary block" style={{ marginTop: 14 }} onClick={save}>{edit ? 'Cập nhật' : 'Lưu giao dịch'}</button>
+      )}
+      {edit && (
+        <button className="btn danger block" style={{ marginTop: 10 }} onClick={remove}>
+          <span style={{ width: 18, height: 18, display: 'inline-flex' }}>{Icons.trash}</span> Xoá giao dịch này
+        </button>
       )}
     </Sheet>
   );
